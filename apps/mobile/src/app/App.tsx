@@ -24,6 +24,8 @@ type Account = {
   opening_balance: number;
 };
 
+type EntryType = 'expense' | 'income' | 'refund';
+
 type Transaction = {
   id: string;
   account_id: string;
@@ -133,7 +135,6 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-
   const submit = async () => {
     setMessage('');
     setError('');
@@ -299,6 +300,18 @@ function FinanceHome({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [entryOpen, setEntryOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [entryType, setEntryType] = useState<EntryType>('expense');
+  const [entryAmount, setEntryAmount] = useState('');
+  const [entryAccount, setEntryAccount] = useState('');
+  const [entryPayee, setEntryPayee] = useState('');
+  const [entryDescription, setEntryDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [newAccountName, setNewAccountName] = useState('');
+  const [newAccountType, setNewAccountType] = useState('bank');
+  const [newAccountCurrency, setNewAccountCurrency] = useState('INR');
+  const [newAccountBalance, setNewAccountBalance] = useState('0');
 
   const loadData = useCallback(async () => {
     if (!supabase) return;
@@ -345,6 +358,46 @@ function FinanceHome({
     [transactions]
   );
 
+  const saveEntry = async () => {
+    const amount = Number(entryAmount);
+    if (!entryAccount || !Number.isFinite(amount) || amount <= 0) {
+      setError('Choose an account and enter an amount greater than zero.');
+      return;
+    }
+    if (!supabase) return;
+    setSaving(true);
+    const account = accounts.find((item) => item.id === entryAccount);
+    const { error: saveError } = await supabase.from('transactions').insert({
+      user_id: session.user.id,
+      account_id: entryAccount,
+      type: entryType,
+      amount,
+      currency: account?.currency ?? 'INR',
+      occurred_at: new Date().toISOString().slice(0, 10),
+      payee: entryPayee.trim() || null,
+      description: entryDescription.trim() || null,
+      status: 'cleared',
+    });
+    setSaving(false);
+    if (saveError) { setError(saveError.message); return; }
+    setEntryOpen(false);
+    setEntryAmount(''); setEntryPayee(''); setEntryDescription(''); setError('');
+    await loadData();
+  };
+
+  const saveAccount = async () => {
+    if (!newAccountName.trim() || !supabase) { setError('Enter an account name.'); return; }
+    setSaving(true);
+    const { error: saveError } = await supabase.from('accounts').insert({
+      user_id: session.user.id, name: newAccountName.trim(), type: newAccountType,
+      currency: newAccountCurrency.trim().toUpperCase(), opening_balance: Number(newAccountBalance) || 0,
+    });
+    setSaving(false);
+    if (saveError) { setError(saveError.message); return; }
+    setAccountOpen(false); setNewAccountName(''); setError('');
+    await loadData();
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
@@ -382,6 +435,29 @@ function FinanceHome({
         </View>
 
         {!!error && <Text style={styles.errorBanner}>{error}</Text>}
+
+        <View style={styles.actionRow}>
+          <Pressable style={[styles.primaryButton, styles.actionPrimary]} onPress={() => { setEntryOpen((v) => !v); setAccountOpen(false); }}><Text style={styles.primaryButtonText}>＋ Add transaction</Text></Pressable>
+          <Pressable style={[styles.secondaryButton, styles.actionSecondary]} onPress={() => { setAccountOpen((v) => !v); setEntryOpen(false); }}><Text style={styles.modeButtonText}>＋ Account</Text></Pressable>
+        </View>
+        {entryOpen && <View style={styles.formCard}>
+          <Text style={styles.sectionTitle}>Add transaction</Text>
+          <View style={styles.choiceRow}>{(['expense', 'income', 'refund'] as EntryType[]).map((type) => <Pressable key={type} onPress={() => setEntryType(type)} style={[styles.choice, entryType === type && styles.choiceActive]}><Text style={entryType === type ? styles.choiceActiveText : styles.choiceText}>{type}</Text></Pressable>)}</View>
+          <Field label="Amount" value={entryAmount} onChangeText={setEntryAmount} keyboardType="decimal-pad" placeholder="0.00" />
+          <Text style={styles.fieldLabel}>Account</Text>
+          <View style={styles.choiceRow}>{accounts.map((account) => <Pressable key={account.id} onPress={() => setEntryAccount(account.id)} style={[styles.choice, entryAccount === account.id && styles.choiceActive]}><Text style={entryAccount === account.id ? styles.choiceActiveText : styles.choiceText}>{account.name}</Text></Pressable>)}</View>
+          <Field label="Payee / merchant (optional)" value={entryPayee} onChangeText={setEntryPayee} placeholder="e.g. Grocery store" />
+          <Field label="Description (optional)" value={entryDescription} onChangeText={setEntryDescription} placeholder="What was this for?" />
+          <Pressable style={styles.primaryButton} disabled={saving} onPress={() => void saveEntry()}><Text style={styles.primaryButtonText}>{saving ? 'Saving…' : 'Save transaction'}</Text></Pressable>
+        </View>}
+        {accountOpen && <View style={styles.formCard}>
+          <Text style={styles.sectionTitle}>Add account</Text>
+          <Field label="Account name" value={newAccountName} onChangeText={setNewAccountName} placeholder="e.g. Main bank" />
+          <Text style={styles.fieldLabel}>Type</Text><View style={styles.choiceRow}>{[['bank','Bank'],['cash','Cash'],['credit_card','Credit card'],['wallet','Digital wallet']].map(([value,label]) => <Pressable key={value} onPress={() => setNewAccountType(value)} style={[styles.choice,newAccountType === value && styles.choiceActive]}><Text style={newAccountType === value ? styles.choiceActiveText : styles.choiceText}>{label}</Text></Pressable>)}</View>
+          <Field label="Currency code" value={newAccountCurrency} onChangeText={setNewAccountCurrency} autoCapitalize="characters" placeholder="INR" />
+          <Field label="Opening balance" value={newAccountBalance} onChangeText={setNewAccountBalance} keyboardType="decimal-pad" placeholder="0.00" />
+          <Pressable style={styles.primaryButton} disabled={saving} onPress={() => void saveAccount()}><Text style={styles.primaryButtonText}>{saving ? 'Saving…' : 'Save account'}</Text></Pressable>
+        </View>}
 
         <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>Accounts</Text>
@@ -548,6 +624,15 @@ const styles = StyleSheet.create({
   },
   successText: { color: colors.green, fontSize: 13, lineHeight: 19, marginBottom: 12 },
   homeContent: { padding: 20, paddingTop: 16, paddingBottom: 36 },
+  actionRow: { flexDirection: 'row', gap: 10, marginBottom: 24 },
+  actionPrimary: { flex: 1, paddingHorizontal: 8 },
+  actionSecondary: { flex: 1 },
+  secondaryButton: { minHeight: 52, flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  choice: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  choiceActive: { backgroundColor: colors.paleGreen, borderColor: colors.green },
+  choiceText: { color: colors.ink, fontSize: 12, textTransform: 'capitalize' },
+  choiceActiveText: { color: colors.green, fontWeight: '800', fontSize: 12, textTransform: 'capitalize' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandName: { color: colors.green, fontSize: 21, fontWeight: '900', letterSpacing: -0.5 },
   brandCaption: { color: colors.muted, fontSize: 11, marginTop: 2 },
