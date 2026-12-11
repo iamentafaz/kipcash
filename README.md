@@ -37,7 +37,7 @@ In **Authentication → URL Configuration**, set the Site URL to `http://localho
 
 ### 3. Configure and start the app
 
-Copy `.env.example` to `.env.local` and fill in your own project's values:
+Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in your own project's values:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
@@ -71,7 +71,7 @@ Exchange rates use the keyless Frankfurter API. The app caches rates in `public.
 
 ## Deployment
 
-The app is configured for a static export to `out/`. Build with the same three environment variables above, setting `NEXT_PUBLIC_SITE_URL` to your deployed HTTPS URL. Configure that domain in Supabase Auth's Site URL and Redirect URLs as well.
+The app is configured for a static export to `apps/web/out/`. Build with the same three environment variables above, setting `NEXT_PUBLIC_SITE_URL` to your deployed HTTPS URL. Configure that domain in Supabase Auth's Site URL and Redirect URLs as well.
 
 ### Automatic S3/CloudFront deployment
 
@@ -99,3 +99,29 @@ npm run lint
 npx tsc --noEmit
 npm run build
 ```
+
+## Nx workspace
+
+This Nx workspace keeps each application under `apps/` and shared Nx libraries under `libs/`. The Next.js app is `web`, the Expo React Native app is `mobile`, and Supabase schema/migrations remain at the repository root. Nx discovers app targets from the application configs and packages.
+
+Run the web app through Nx:
+
+```sh
+npx nx show projects
+npm run dev
+npm run build
+npx nx show project web
+```
+
+Add code to `libs/` when it has a concrete use across web and mobile; otherwise keep it in its app. For example, shared TypeScript types or validation rules can become a library later.
+
+### Mobile app
+
+The React Native client is an Expo SDK 55 app managed by Nx. Install the workspace dependencies from the repository root, copy `apps/mobile/.env.example` to `apps/mobile/.env`, and set the same Supabase project URL and publishable key used by the web app. The mobile client uses Expo SQLite to persist its Supabase auth session.
+
+```sh
+npm install
+npm run mobile:dev
+```
+
+Scan the Expo QR code with Expo Go to open the app on a device. For a local Android or iOS build, use `npm run mobile:android` or `npm run mobile:ios` after setting up the corresponding native development environment. Nx commands are also available directly with `npx nx start mobile`, `npx nx run-android mobile`, and `npx nx run-ios mobile`.

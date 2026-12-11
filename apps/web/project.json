@@ -1,0 +1,20 @@
+{
+  "name": "web",
+  "projectType": "application",
+  "sourceRoot": "apps/web/src",
+  "targets": {
+    "build": {
+      "inputs": ["default", "^default"]
+    },
+    "dev": {
+      "inputs": ["default", "^default"]
+    },
+    "start": {
+      "inputs": ["default", "^default"]
+    },
+    "serve-static": {
+      "inputs": ["default", "^default"]
+    }
+  },
+  "tags": ["scope:web"]
+}

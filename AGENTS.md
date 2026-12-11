@@ -2,24 +2,24 @@
 
 ## Project Structure & Module Organization
 
-This is a Next.js App Router application. Route pages live in `src/app/` (for example, `src/app/finance/page.tsx`), reusable feature components are grouped under `src/components/finance/` and `src/components/profile/`, and shared shadcn-style primitives are in `src/components/ui/`. Hooks, utilities, types, Redux state, and static assets are organized in `src/hooks/`, `src/lib/`, `src/types/`, `src/store/`, and `src/assets/`. Public files belong in `public/`. Supabase schema and ordered migrations are in `supabase/schema/` and `supabase/migrations/`; update SQL deliberately and preserve migration ordering.
+This is an Nx monorepo. Applications live in `apps/`: the Next.js App Router web app is in `apps/web/` and the Expo React Native app is in `apps/mobile/`. Web routes live in `apps/web/src/app/`, reusable feature components in `apps/web/src/components/`, and public files in `apps/web/public/`. Reusable code intended for multiple apps belongs in Nx library projects under `libs/`. Supabase schema and ordered migrations are in `supabase/schema/` and `supabase/migrations/`; update SQL deliberately and preserve migration ordering.
 
 ## Build, Test, and Development Commands
 
 ```sh
 npm install          # install dependencies
-npm run dev          # start the local Next.js server
+npm run dev          # start the web app through Nx
 npm run lint         # run ESLint
 npx tsc --noEmit     # type-check without emitting files
 npm run build        # create a production build
-npm start            # serve the production build locally
+npm start            # serve the web production build through Nx
 ```
 
 There is currently no automated test runner configured. Run lint, type-check, and build checks before submitting changes. Configure `.env.local` with the Supabase URL, publishable key, and site URL as described in `README.md`.
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript and React function components with two-space indentation. Follow the existing ESLint configuration and use the `@/*` alias for imports from `src/`. Name components and component files in PascalCase, hooks with the `use*` pattern, utilities in kebab/camel case consistent with nearby files, and route folders by their URL segment. Prefer small feature components and shared UI primitives over duplicating markup or styles.
+Use TypeScript and React function components with two-space indentation. Follow the existing ESLint configuration and use the web app's `@/*` alias for imports from `apps/web/src/`. Name components and component files in PascalCase, hooks with the `use*` pattern, utilities in kebab/camel case consistent with nearby files, and route folders by their URL segment. Prefer small feature components and shared UI primitives over duplicating markup or styles.
 
 ## Testing Guidelines
 

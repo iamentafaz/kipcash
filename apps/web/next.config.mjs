@@ -4,6 +4,7 @@ const nextConfig = {
   trailingSlash: true,
   experimental: {
     cpus: 1,
+    forceSwcTransforms: true,
   },
 }
  
